@@ -472,7 +472,7 @@ function drawNodes(layer, node, posMap) {
 
   } else {
 
-    const termW = (typeof NW_TERM !== 'undefined' ? NW_TERM : 124);
+    const termW = (typeof NW_TERM !== 'undefined' ? NW_TERM : 128);
 
     const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
 
@@ -496,7 +496,7 @@ function drawNodes(layer, node, posMap) {
 
   // con font-size dinámico para que los textos nunca se salgan por la izquierda ni por la derecha
 
-  const textX = isTerminal ? pos.x + 40 : pos.x + NW/2;
+  const textX = isTerminal ? pos.x + 46 : pos.x + NW/2;
 
   const labelY = isTerminal ? pos.y + NH/2 - 5.5 : pos.y + NH/2 - 5;
 
@@ -528,13 +528,10 @@ function drawNodes(layer, node, posMap) {
 
     const len = shortLabel.length;
 
-    if (len >= 13) labelFontSize = '8.2';
-
-    else if (len >= 10) labelFontSize = '9.0';
-
-    else if (len >= 7) labelFontSize = '9.8';
-
-    else labelFontSize = '10.5';
+    if (len >= 13) labelFontSize = '8.0';
+    else if (len >= 11) labelFontSize = '8.6';
+    else if (len >= 8) labelFontSize = '9.4';
+    else labelFontSize = '10.2';
 
   }
 
@@ -714,7 +711,7 @@ function drawProbLabel(layer, node, pos) {
 
   const isTerminal = node.type === 'terminal';
 
-  const termW = (typeof NW_TERM !== 'undefined' ? NW_TERM : 124);
+  const termW = (typeof NW_TERM !== 'undefined' ? NW_TERM : 128);
 
   const nodeW = isTerminal ? termW : NW;
 
@@ -773,63 +770,71 @@ function drawProbLabel(layer, node, pos) {
 // ═══════════════════════════════════════════════
 
 function openContextMenu(e, nodeId) {
-
   selectNodeById(nodeId);
-
   const menu = document.getElementById('ctx-menu');
+  if (!menu) return;
 
-  const canvas = document.getElementById('canvas-area').getBoundingClientRect();
-
-
-
-  document.getElementById('ctx-node-title').textContent = selectedNode.label;
-
-
+  const nodeTitle = document.getElementById('ctx-node-title');
+  if (nodeTitle) nodeTitle.textContent = selectedNode.label;
 
   // Ocultar la opción del tipo actual
-
-  document.getElementById('ctx-to-dec').className = 'ctx-item' + (selectedNode.type==='decision' ? ' disabled' : '');
-
-  document.getElementById('ctx-to-cha').className = 'ctx-item' + (selectedNode.type==='chance'   ? ' disabled' : '');
-
-  document.getElementById('ctx-to-ter').className = 'ctx-item' + (selectedNode.type==='terminal' ? ' disabled' : '');
-
-
+  const toDec = document.getElementById('ctx-to-dec');
+  const toCha = document.getElementById('ctx-to-cha');
+  const toTer = document.getElementById('ctx-to-ter');
+  if (toDec) toDec.className = 'ctx-item' + (selectedNode.type==='decision' ? ' disabled' : '');
+  if (toCha) toCha.className = 'ctx-item' + (selectedNode.type==='chance'   ? ' disabled' : '');
+  if (toTer) toTer.className = 'ctx-item' + (selectedNode.type==='terminal' ? ' disabled' : '');
 
   // Paste disponible solo si hay clipboard y el nodo es terminal
+  const pasteBtn = document.getElementById('ctx-paste');
+  if (pasteBtn) {
+    pasteBtn.className = 'ctx-item' +
+      (!clipboard || selectedNode.type !== 'terminal' ? ' disabled' : '');
+  }
 
-  document.getElementById('ctx-paste').className = 'ctx-item' +
-
-    (!clipboard || selectedNode.type !== 'terminal' ? ' disabled' : '');
-
-
-
-  let left = e.clientX - canvas.left;
-
-  let top  = e.clientY - canvas.top;
-
-  // Evitar que el menú salga de la pantalla
-
-  if (left + 200 > canvas.width)  left = left - 200;
-
-  if (top  + 280 > canvas.height) top  = top  - 280;
-
-
-
-  menu.style.left = left + 'px';
-
-  menu.style.top  = top  + 'px';
-
+  // Medir dimensiones del menú de forma preliminar
+  menu.style.visibility = 'hidden';
   menu.classList.add('open');
+  const menuWidth = menu.offsetWidth || 210;
+  const menuHeight = menu.offsetHeight || 380;
 
+  // Medir límites del entorno: Ribbon superior y barra inferior de páginas (FEAT-09)
+  const ribbonEl = document.getElementById('ribbon-bar') || document.querySelector('.ribbon-bar');
+  const ribbonBottom = ribbonEl ? ribbonEl.getBoundingClientRect().bottom : 110;
+  const ribbonHeight = Math.max(ribbonBottom, 40);
+
+  // Espacio de resguardo inferior (barra de páginas de 32px + margen de seguridad)
+  const bottomMargin = 40;
+
+  let left = e.clientX;
+  let top = e.clientY;
+
+  // Clamping horizontal: si se desborda a la derecha, alinear a la izquierda del cursor
+  if (left + menuWidth > window.innerWidth - 10) {
+    left = Math.max(10, e.clientX - menuWidth);
+  }
+
+  // Clamping vertical:
+  // Si se desborda por abajo, desplazarlo hacia arriba
+  if (top + menuHeight > window.innerHeight - bottomMargin) {
+    top = window.innerHeight - menuHeight - bottomMargin;
+  }
+  // Si queda por encima del Ribbon superior, forzar debajo del Ribbon
+  if (top < ribbonHeight + 8) {
+    top = ribbonHeight + 8;
+  }
+
+  menu.style.left = Math.round(left) + 'px';
+  menu.style.top  = Math.round(top) + 'px';
+  menu.style.visibility = 'visible';
 }
 
-
-
 function closeContextMenu() {
-
-  document.getElementById('ctx-menu').classList.remove('open');
-
+  const menu = document.getElementById('ctx-menu');
+  if (menu) {
+    menu.classList.remove('open');
+    menu.style.visibility = 'hidden';
+  }
 }
 
 
@@ -2984,7 +2989,7 @@ function renderNodesEx(lines, node, EX) {
 
   } else {
 
-    const termW = (typeof NW_TERM !== 'undefined' ? NW_TERM : 124);
+    const termW = (typeof NW_TERM !== 'undefined' ? NW_TERM : 128);
 
     lines.push(`  <polygon points="${x},${y} ${x+termW},${y+NH/2} ${x},${y+NH}" fill="${fillColor}" stroke="${borderColor}" stroke-width="${sw}"/>`);
 
@@ -2996,7 +3001,7 @@ function renderNodesEx(lines, node, EX) {
 
   // BUG-04: Coordenadas y tipografía sincronizadas con el lienzo para nodos terminales
 
-  const textX = isTerminal ? x + 40 : x + NW / 2;
+  const textX = isTerminal ? x + 46 : x + NW / 2;
 
   const labelY = isTerminal ? y + NH/2 - 5.5 : y + NH/2 - 5;
 
@@ -3010,13 +3015,10 @@ function renderNodesEx(lines, node, EX) {
 
     const len = shortLabel.length;
 
-    if (len >= 13) labelFontSize = '8.2';
-
-    else if (len >= 10) labelFontSize = '9.0';
-
-    else if (len >= 7) labelFontSize = '9.8';
-
-    else labelFontSize = '10.5';
+    if (len >= 13) labelFontSize = '8.0';
+    else if (len >= 11) labelFontSize = '8.6';
+    else if (len >= 8) labelFontSize = '9.4';
+    else labelFontSize = '10.2';
 
   }
 

@@ -43,6 +43,20 @@
         tabsBar.appendChild(tabBtn);
       });
 
+      // Botón de Ayuda / Manual en la esquina derecha del Ribbon (FEAT-09)
+      const helpBtn = document.createElement('button');
+      helpBtn.className = 'ribbon-help-btn';
+      helpBtn.setAttribute('type', 'button');
+      helpBtn.setAttribute('title', 'Manual de Usuario y Guía Metodológica de DecisionTree Pro');
+      helpBtn.innerHTML = '<span class="ribbon-help-icon">?</span><span>Ayuda / Manual</span>';
+      helpBtn.onclick = function(e) {
+        e.preventDefault();
+        if (typeof global.openHelpModal === 'function') {
+          global.openHelpModal();
+        }
+      };
+      tabsBar.appendChild(helpBtn);
+
       // 2. Construir contenedor de contenido y paneles (Content & Panels)
       const contentContainer = document.createElement('div');
       contentContainer.className = 'ribbon-content';

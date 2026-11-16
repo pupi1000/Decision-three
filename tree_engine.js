@@ -16,7 +16,7 @@ let clipboard = null;
 
 // Layout constants
 
-const NW = 110, NH = 48, NW_TERM = 124;
+const NW = 110, NH = 48, NW_TERM = 128;
 
 const HGAP = 110;
 

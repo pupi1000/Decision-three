@@ -27,6 +27,11 @@
       this.Ribbon.init(mountEl);
     }
 
+    // Inicializar barra de páginas de trabajo (FEAT-09)
+    if (this.Pages && typeof this.Pages.init === 'function') {
+      this.Pages.init();
+    }
+
     // Configurar observador reactivo para actualizar Titlebar y estado visual
     this.setupStateSync();
 
