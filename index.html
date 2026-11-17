@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DecisionTree Pro — AIGENOTECH</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=2.2">
 <link rel="stylesheet" href="styles/layout.css">
 <link rel="stylesheet" href="styles/ribbon.css">
 <link rel="stylesheet" href="styles/toolbar.css">
@@ -660,19 +660,19 @@
     <!-- Pestañas de navegación del manual -->
     <div class="help-tabs-nav">
       <button class="help-tab-btn active" data-help-tab="help-tab-arbol" onclick="switchHelpTab('help-tab-arbol')">
-        1. Construcción del Árbol
+        1. Construcción
       </button>
       <button class="help-tab-btn" data-help-tab="help-tab-prob" onclick="switchHelpTab('help-tab-prob')">
-        2. Reglas de Probabilidad
+        2. Probabilidades
       </button>
       <button class="help-tab-btn" data-help-tab="help-tab-rollback" onclick="switchHelpTab('help-tab-rollback')">
-        3. Rollback y Ruta Óptima
+        3. Rollback
       </button>
       <button class="help-tab-btn" data-help-tab="help-tab-bayes" onclick="switchHelpTab('help-tab-bayes')">
-        4. Análisis Avanzado (Bayes, VEIP, VEIM)
+        4. Bayes y VEIP/VEIM
       </button>
       <button class="help-tab-btn" data-help-tab="help-tab-atajos" onclick="switchHelpTab('help-tab-atajos')">
-        5. Atajos y Multi-página
+        5. Atajos y Páginas
       </button>
     </div>
 
@@ -728,14 +728,14 @@
       <div class="help-cards-grid" style="margin-top:14px">
         <div class="help-card" style="border-left: 3px solid var(--accent)">
           <div class="help-card-header">
-            <span class="prob-badge" style="background:rgba(59,162,164,.15);border:1px solid #3BA2A4;color:#3BA2A4;padding:2px 6px;border-radius:3px;font-family:'DM Mono',monospace;font-size:11px">Σ=1.00</span>
+            <span class="help-prob-badge ok">Σ=1.00</span>
             <strong>Probabilidades Válidas</strong>
           </div>
           <p>El badge verde sobre el nodo de azar confirma que la distribución está normalizada y el motor ejecuta la inducción hacia atrás (Rollback) con total validez analítica.</p>
         </div>
         <div class="help-card" style="border-left: 3px solid var(--danger)">
           <div class="help-card-header">
-            <span class="prob-badge" style="background:rgba(255,95,95,.18);border:1px solid #ff5f5f;color:#ff5f5f;padding:2px 6px;border-radius:3px;font-family:'DM Mono',monospace;font-size:11px">Σ≠1.00</span>
+            <span class="help-prob-badge error">Σ≠1.00</span>
             <strong>Alerta de Error</strong>
           </div>
           <p>Si la suma difiere de 1.00, el badge parpadea en rojo y el motor bloquea el cálculo del Valor Esperado (mostrando <code>VE: —</code>) para evitar decisiones fundamentadas en datos matemáticamente inconsistentes.</p>
@@ -823,14 +823,14 @@
 </div>
 
 <!-- MOTOR Y CANVAS EXISTENTES (PRESERVADOS INTACTOS) -->
-<script src="tree_engine.js"></script>
-<script src="canvas_ui.js"></script>
+<script src="tree_engine.js?v=2.2"></script>
+<script src="canvas_ui.js?v=2.2"></script>
 
 <!-- CAPA MODULAR DE INTERFAZ DE USUARIO (FEAT-04) -->
 <script src="src/ui/components/buttons.js"></script>
 <script src="src/ui/components/tooltips.js"></script>
 <script src="src/ui/tabs.js"></script>
-<script src="src/ui/pages.js"></script>
+<script src="src/ui/pages.js?v=2.2"></script>
 <script src="src/ui/toolbar.js"></script>
 <script src="src/ui/ui-events.js"></script>
 <script src="src/ui/ribbon.js"></script>

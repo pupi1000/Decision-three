@@ -54,6 +54,12 @@ function snapshot() {
 
   updateUndoRedoBtns();
 
+  try {
+    if (typeof window !== 'undefined' && window.DecisionTreeUI && window.DecisionTreeUI.Pages && typeof window.DecisionTreeUI.Pages.syncActiveTree === 'function') {
+      window.DecisionTreeUI.Pages.syncActiveTree();
+    }
+  } catch (e) {}
+
 }
 
 
@@ -3272,6 +3278,15 @@ const ZOOM_STEP = 0.15;
 
 
 let vp = { x: 40, y: 40, scale: 1.0 };
+try {
+  if (typeof window !== 'undefined') {
+    Object.defineProperty(window, 'vp', {
+      get: () => vp,
+      set: (v) => { if (v) { vp.x = v.x; vp.y = v.y; vp.scale = v.scale; } },
+      configurable: true
+    });
+  }
+} catch (e) {}
 
 let isPanning = false;
 
@@ -3871,14 +3886,20 @@ window.addEventListener('resize', () => { if (tree) fitToScreen(); });
 
 // ═══════════════════════════════════════════════
 
+function initInitialTree() {
+  let hasSaved = false;
+  try {
+    hasSaved = !!localStorage.getItem('dtp_pages_session_v1');
+  } catch (e) {}
+  if (!hasSaved) {
+    loadExample('launch');
+  }
+}
+
 if (document.readyState === 'loading') {
-
-  window.addEventListener('DOMContentLoaded', () => { loadExample('launch'); });
-
+  window.addEventListener('DOMContentLoaded', () => { initInitialTree(); });
 } else {
-
-  loadExample('launch');
-
+  initInitialTree();
 }
 
 

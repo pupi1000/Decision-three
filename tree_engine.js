@@ -3992,11 +3992,10 @@ function insertNodeBetween(root, targetChildId, newNodeData) {
 
 
 if (typeof window !== 'undefined') {
-
+  window.tree = tree;
+  window.loadExample = loadExample;
+  window.calcEV = calcEV;
   window.syncNodeCounterFromTree = syncNodeCounterFromTree;
-
   window.loadTreeFromJSON = loadTreeFromJSON;
-
   window.insertNodeBetween = insertNodeBetween;
-
 }
