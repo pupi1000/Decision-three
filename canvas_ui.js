@@ -31,10 +31,24 @@ let modalType = 'decision';
 // ── Historia para Deshacer/Rehacer ──
 
 const history = [];
-
 let historyIdx = -1;
-
 const MAX_HISTORY = 50;
+try {
+  if (typeof window !== 'undefined') {
+    window.getHistory = () => history;
+    window.setHistory = (newHistory, newIdx) => {
+      history.length = 0;
+      if (newHistory && Array.isArray(newHistory)) history.push(...newHistory);
+      historyIdx = (typeof newIdx === 'number') ? newIdx : (history.length - 1);
+      if (typeof updateUndoRedoBtns === 'function') updateUndoRedoBtns();
+    };
+    Object.defineProperty(window, 'historyIdx', {
+      get: () => historyIdx,
+      set: (v) => { historyIdx = v; },
+      configurable: true
+    });
+  }
+} catch (e) {}
 
 
 
@@ -776,6 +790,10 @@ function drawProbLabel(layer, node, pos) {
 // ═══════════════════════════════════════════════
 
 function openContextMenu(e, nodeId) {
+  // Cerrar menú contextual de pestañas inferiores si estuviera abierto
+  if (typeof window !== 'undefined' && window.DecisionTreeUI && window.DecisionTreeUI.Pages && typeof window.DecisionTreeUI.Pages.closeContextMenu === 'function') {
+    window.DecisionTreeUI.Pages.closeContextMenu();
+  }
   selectNodeById(nodeId);
   const menu = document.getElementById('ctx-menu');
   if (!menu) return;
@@ -3570,6 +3588,23 @@ document.addEventListener('click', (e) => {
 
 });
 
+// Cierre automático al salir el cursor del menú contextual del lienzo (mouseleave)
+const ctxCanvasMenu = document.getElementById('ctx-menu');
+if (ctxCanvasMenu) {
+  let ctxCanvasTimer = null;
+  ctxCanvasMenu.addEventListener('mouseleave', () => {
+    ctxCanvasTimer = setTimeout(() => {
+      closeContextMenu();
+    }, 220);
+  });
+  ctxCanvasMenu.addEventListener('mouseenter', () => {
+    if (ctxCanvasTimer) {
+      clearTimeout(ctxCanvasTimer);
+      ctxCanvasTimer = null;
+    }
+  });
+}
+
 
 
 // ── Atajos de teclado ──
@@ -3887,11 +3922,7 @@ window.addEventListener('resize', () => { if (tree) fitToScreen(); });
 // ═══════════════════════════════════════════════
 
 function initInitialTree() {
-  let hasSaved = false;
-  try {
-    hasSaved = !!localStorage.getItem('dtp_pages_session_v1');
-  } catch (e) {}
-  if (!hasSaved) {
+  if (typeof loadExample === 'function') {
     loadExample('launch');
   }
 }
@@ -5192,6 +5223,11 @@ if (typeof window !== 'undefined') {
 }
 
 if (typeof window !== 'undefined') {
+  window.render = render;
+  window.fitToScreen = fitToScreen;
+  window.applyViewport = applyViewport;
+  window.updateStats = updateStats;
+  window.refreshSelectedPanel = refreshSelectedPanel;
   window.insertBranchNode = confirmInsert;
   window.addNode = confirmAdd;
   window.loadTreeFromJSON = (typeof loadTreeFromJSON === 'function') ? loadTreeFromJSON : null;

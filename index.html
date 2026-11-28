@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DecisionTree Pro — AIGENOTECH</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2.2">
+<link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="styles/layout.css">
 <link rel="stylesheet" href="styles/ribbon.css">
 <link rel="stylesheet" href="styles/toolbar.css">
@@ -822,15 +822,80 @@
   </div>
 </div>
 
+<!-- MODAL RENOMBRAR PÁGINA (FEAT-09) -->
+<div class="modal-overlay" id="modal-rename-page">
+  <div class="modal" style="max-width:440px;width:92%">
+    <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:14px;color:var(--accent)">✏️</span>
+        <span>Renombrar Página</span>
+      </div>
+      <button class="sens-close" onclick="closeRenameModal()" title="Cerrar modal (Esc)">✕</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;line-height:1.5">
+      Ingresa el nuevo nombre descriptivo para la pestaña de trabajo seleccionada.
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Nombre de la página</div>
+      <input class="modal-input" id="inp-rename-page" type="text" maxlength="32" placeholder="Ej. Estrategia A, Planta B..." autocomplete="off">
+    </div>
+    <div class="modal-actions" style="margin-top:18px;display:flex;justify-content:flex-end;gap:8px">
+      <button class="modal-btn" onclick="closeRenameModal()">Cancelar</button>
+      <button class="modal-btn primary" id="btn-save-rename-page" onclick="submitRenamePage()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ELIMINAR PÁGINA (FEAT-09) -->
+<div class="modal-overlay" id="modal-delete-page">
+  <div class="modal" style="max-width:440px;width:92%">
+    <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:15px;color:var(--danger)">🗑️</span>
+        <span>Eliminar Página</span>
+      </div>
+      <button class="sens-close" onclick="closeDeleteModal()" title="Cerrar modal (Esc)">✕</button>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;margin-bottom:14px;line-height:1.6" id="delete-page-modal-desc">
+      ¿Estás seguro de que deseas eliminar la página <strong id="delete-page-target-name" style="color:var(--gold);font-family:'Syne',sans-serif">"Página-2"</strong>?
+      <br>
+      <span style="font-size:11px;color:var(--danger);margin-top:4px;display:inline-block">Esta acción no se puede deshacer y los datos de esta pestaña se perderán.</span>
+    </div>
+    <div class="modal-actions" style="margin-top:20px;display:flex;justify-content:flex-end;gap:8px">
+      <button class="modal-btn" onclick="closeDeleteModal()">Cancelar</button>
+      <button class="modal-btn danger" id="btn-confirm-delete-page" onclick="confirmDeletePage()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AVISO / ADVERTENCIA PÁGINA PROTEGIDA (FEAT-09) -->
+<div class="modal-overlay" id="modal-alert-page">
+  <div class="modal" style="max-width:440px;width:92%">
+    <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:15px;color:var(--gold)">⚠</span>
+        <span>Página Protegida</span>
+      </div>
+      <button class="sens-close" onclick="closeAlertPageModal()" title="Cerrar modal (Esc)">✕</button>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;margin-bottom:16px;line-height:1.6" id="alert-page-modal-msg">
+      La <strong>Página-1</strong> es la hoja principal del proyecto y no se puede eliminar. Puedes renombrarla o duplicarla.
+    </div>
+    <div class="modal-actions" style="margin-top:16px;display:flex;justify-content:flex-end">
+      <button class="modal-btn confirm" onclick="closeAlertPageModal()">Entendido</button>
+    </div>
+  </div>
+</div>
+
 <!-- MOTOR Y CANVAS EXISTENTES (PRESERVADOS INTACTOS) -->
-<script src="tree_engine.js?v=2.2"></script>
-<script src="canvas_ui.js?v=2.2"></script>
+<script src="tree_engine.js"></script>
+<script src="canvas_ui.js"></script>
 
 <!-- CAPA MODULAR DE INTERFAZ DE USUARIO (FEAT-04) -->
 <script src="src/ui/components/buttons.js"></script>
 <script src="src/ui/components/tooltips.js"></script>
 <script src="src/ui/tabs.js"></script>
-<script src="src/ui/pages.js?v=2.2"></script>
+<script src="src/ui/pages.js"></script>
 <script src="src/ui/toolbar.js"></script>
 <script src="src/ui/ui-events.js"></script>
 <script src="src/ui/ribbon.js"></script>

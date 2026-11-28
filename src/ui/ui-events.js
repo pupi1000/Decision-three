@@ -71,7 +71,11 @@
     /**
      * Despachador de acciones hacia las funciones globales existentes
      */
-    dispatchAction: function(action, param) {
+    dispatchAction: function(action, param) {
+      if (global.DecisionTreeUI && global.DecisionTreeUI.Pages) {
+        if (typeof global.DecisionTreeUI.Pages.closeContextMenu === "function") global.DecisionTreeUI.Pages.closeContextMenu();
+        if (typeof global.DecisionTreeUI.Pages.closeIndexMenu === "function") global.DecisionTreeUI.Pages.closeIndexMenu();
+      }
       switch (action) {
         // ── Archivo ──
         case 'new-file':
@@ -418,7 +422,11 @@
     /**
      * Gestión del modal de Valor de Información (VEIP / VEIM)
      */
-    openValueInfoModal: function(tabType) {
+    openValueInfoModal: function(tabType) {
+      if (global.DecisionTreeUI && global.DecisionTreeUI.Pages) {
+        if (typeof global.DecisionTreeUI.Pages.closeContextMenu === "function") global.DecisionTreeUI.Pages.closeContextMenu();
+        if (typeof global.DecisionTreeUI.Pages.closeIndexMenu === "function") global.DecisionTreeUI.Pages.closeIndexMenu();
+      }
       const modal = document.getElementById('modal-value-info');
       if (modal) {
         modal.classList.add('open');

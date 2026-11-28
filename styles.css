@@ -762,7 +762,7 @@ body {
   position: absolute; inset: 0;
   background: rgba(0,0,0,.6);
   display: flex; align-items: center; justify-content: center;
-  z-index: 200;
+  z-index: 2000 !important;
   opacity: 0; pointer-events: none;
   transition: opacity .2s;
 }
@@ -919,7 +919,7 @@ body.presentation-mode .presentation-exit { display: block; }
 .bayes-overlay {
   position: fixed; inset: 0;
   background: rgba(0,0,0,.6);
-  z-index: 500;
+  z-index: 2000 !important;
   display: none;
   align-items: center;
   justify-content: center;
@@ -1744,7 +1744,7 @@ body.presentation-mode .presentation-exit { display: block; }
   border: 1px solid #2f364a;
   border-radius: 6px;
   padding: 4px;
-  z-index: 960;
+  z-index: 500;
   min-width: 160px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
@@ -1782,7 +1782,7 @@ body.presentation-mode .presentation-exit { display: block; }
   border: 1px solid #2f364a;
   border-radius: 6px;
   padding: 6px 0;
-  z-index: 960;
+  z-index: 500;
   min-width: 180px;
   max-height: 240px;
   overflow-y: auto;
@@ -1974,3 +1974,40 @@ body.presentation-mode .presentation-exit { display: block; }
 .help-list li {
   margin-bottom: 4px;
 }
+
+/* Modal Renombrar Página (#modal-rename-page) */
+#modal-rename-page,
+#modal-delete-page,
+#modal-alert-page {
+  position: fixed !important;
+  z-index: 9999 !important;
+}
+#modal-rename-page .modal,
+#modal-delete-page .modal,
+#modal-alert-page .modal {
+  background: #141923;
+  border: 1px solid #263040;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(59, 162, 164, 0.2);
+}
+#modal-delete-page .modal {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(239, 68, 68, 0.25);
+}
+#modal-alert-page .modal {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(245, 158, 11, 0.25);
+}
+.modal-btn.danger {
+  background: rgba(239, 68, 68, 0.18) !important;
+  border-color: #ef4444 !important;
+  color: #fca5a5 !important;
+}
+.modal-btn.danger:hover {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+}
+#inp-rename-page {
+  font-family: 'Syne', sans-serif;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+

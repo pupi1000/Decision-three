@@ -61,6 +61,12 @@
     switchTo: function(tabId) {
       if (!tabsContainer) return;
 
+      // Cerrar cualquier menú de páginas abierto al cambiar de pestaña del Ribbon
+      if (global.DecisionTreeUI && global.DecisionTreeUI.Pages) {
+        if (typeof global.DecisionTreeUI.Pages.closeContextMenu === 'function') global.DecisionTreeUI.Pages.closeContextMenu();
+        if (typeof global.DecisionTreeUI.Pages.closeIndexMenu === 'function') global.DecisionTreeUI.Pages.closeIndexMenu();
+      }
+
       const tabs = tabsContainer.querySelectorAll('.ribbon-tab');
       const panels = tabsContainer.querySelectorAll('.ribbon-panel');
 

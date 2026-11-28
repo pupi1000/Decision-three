@@ -5,6 +5,35 @@
 // ═══════════════════════════════════════════════
 
 let tree = null;
+try {
+  const g = (typeof window !== 'undefined') ? window : ((typeof global !== 'undefined') ? global : this);
+  Object.defineProperty(g, 'tree', {
+    get: () => tree,
+    set: (val) => {
+      tree = val;
+      if (typeof syncNodeCounterFromTree === 'function') {
+        syncNodeCounterFromTree(tree);
+      }
+    },
+    configurable: true
+  });
+  g.getTree = () => tree;
+  g.setTree = (val) => {
+    tree = val;
+    if (typeof syncNodeCounterFromTree === 'function') {
+      syncNodeCounterFromTree(tree);
+    }
+  };
+  if (typeof global !== 'undefined' && global !== g) {
+    Object.defineProperty(global, 'tree', {
+      get: () => tree,
+      set: (val) => { tree = val; },
+      configurable: true
+    });
+    global.getTree = () => tree;
+    global.setTree = (val) => { tree = val; };
+  }
+} catch (e) {}
 
 let nodeCounter = 0;
 
@@ -3583,9 +3612,18 @@ function loadExample(type) {
 
   }
 
-  selectedNode = null;
+  if (typeof window !== 'undefined' && typeof window.selectedNode !== 'undefined') {
+    window.selectedNode = null;
+  } else {
+    try { selectedNode = null; } catch(e) {}
+  }
 
-  history.length = 0; historyIdx = -1;
+  if (typeof window !== 'undefined' && typeof window.setHistory === 'function') {
+    window.setHistory([], -1);
+  } else if (typeof history !== 'undefined' && Array.isArray(history)) {
+    history.length = 0;
+    try { historyIdx = -1; } catch(e) {}
+  }
 
   snapshot();
 
@@ -3992,7 +4030,6 @@ function insertNodeBetween(root, targetChildId, newNodeData) {
 
 
 if (typeof window !== 'undefined') {
-  window.tree = tree;
   window.loadExample = loadExample;
   window.calcEV = calcEV;
   window.syncNodeCounterFromTree = syncNodeCounterFromTree;

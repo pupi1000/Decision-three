@@ -3,8 +3,9 @@
  * DECISIONTREE PRO — UI MODULE: MULTI-PAGES & HELP SYSTEM (FEAT-09)
  * Módulo: src/ui/pages.js
  * Responsabilidad: Gestión de múltiples páginas/pestañas de trabajo en paralelo
- * (estilo Draw.io / Excel), persistencia en localStorage y controlador del manual
- * de usuario interactivo.
+ * (estilo Draw.io / Excel), renumeración inteligente consecutiva sin huecos,
+ * modal interactivo de renombrado y eliminación, independencia total de configuración (MAX/MIN),
+ * cierre automático infalible de menús contextuales y controlador del manual interactivo.
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
@@ -13,17 +14,45 @@
 
   global.DecisionTreeUI = global.DecisionTreeUI || {};
 
-  const STORAGE_KEY = 'dtp_pages_session_v1';
+  const SESSION_STORAGE_KEY = 'dtp_pages_session_v2';
 
   // Estado interno de páginas
   let pages = [];
   let activePageId = 'page-1';
-  let nextPageIndex = 2;
   let activeContextPageId = null;
   let pageIdCounter = 1;
+  let renamingPageId = null;
+  let deletingPageId = null;
 
   function generatePageId() {
     return 'page-' + Date.now() + '-' + (pageIdCounter++);
+  }
+
+  /**
+   * Genera el árbol canónico del ejemplo de Lanzamiento de Producto
+   */
+  function createLaunchTree() {
+    return {
+      id: 'D1',
+      type: 'decision',
+      label: '¿Lanzar?',
+      value: 0,
+      prob: null,
+      children: [
+        {
+          id: 'C1',
+          type: 'chance',
+          label: 'Lanzar',
+          value: -50000,
+          prob: null,
+          children: [
+            { id: 'T1', type: 'terminal', label: 'Alta demanda', value: 200000, prob: 0.60, children: [] },
+            { id: 'T2', type: 'terminal', label: 'Baja demanda', value: 30000, prob: 0.40, children: [] }
+          ]
+        },
+        { id: 'T3', type: 'terminal', label: 'No lanzar', value: 0, prob: null, children: [] }
+      ]
+    };
   }
 
   /**
@@ -44,57 +73,66 @@
   }
 
   /**
-   * Carga el estado de las páginas desde localStorage si existe
+   * Calcula el menor número entero positivo disponible k >= 1 para "Página-k"
+   * garantizando que nunca queden huecos de numeración tras eliminar o renombrar páginas.
+   */
+  function getNextAvailablePageName() {
+    const used = new Set();
+    pages.forEach(p => {
+      if (!p.name) return;
+      const m = p.name.trim().match(/^P[áa]gina-(\d+)$/i);
+      if (m) {
+        const num = parseInt(m[1], 10);
+        if (!isNaN(num) && num > 0) {
+          used.add(num);
+        }
+      }
+    });
+    let n = 1;
+    while (used.has(n)) {
+      n++;
+    }
+    return 'Página-' + n;
+  }
+
+  /**
+   * Carga el estado de las páginas desde sessionStorage si existe en la sesión activa
    */
   function loadFromStorage() {
     try {
-      if (typeof localStorage === 'undefined') return false;
-      const raw = localStorage.getItem(STORAGE_KEY);
+      if (typeof sessionStorage === 'undefined') return false;
+      const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
       if (!raw) return false;
       const data = JSON.parse(raw);
       if (data && Array.isArray(data.pages) && data.pages.length > 0) {
         pages = data.pages;
-        activePageId = data.activePageId || pages[0].id;
-        nextPageIndex = data.nextPageIndex || (pages.length + 1);
+        // Al abrir index.html fresco, la página número 1 es siempre la activa por defecto
+        activePageId = 'page-1';
 
-        // 1. Garantizar que Página-1 siempre exista y sea la hoja base
+        // 1. Garantizar que Página-1 siempre exista y sea la hoja base con el ejemplo de lanzamiento
         let p1 = pages.find(p => p.name === 'Página-1');
+        let restoredP1 = false;
         if (!p1) {
-          // Si ninguna se llama 'Página-1', verificar si el primer elemento era la página base
-          if (pages[0] && pages[0].id === 'page-1' && (!pages[0].name || pages[0].name.startsWith('Página-'))) {
-            const hasDuplicateName = pages.slice(1).some(p => p.name === pages[0].name);
-            if (!hasDuplicateName && pages.length === 1) {
-              pages[0].name = 'Página-1';
-              p1 = pages[0];
-            } else {
-              // Si ya existen Página-2, Página-3, etc., reinsertamos Página-1 al inicio
-              pages.forEach((p, idx) => {
-                if (p.id === 'page-1') p.id = 'page-prev-' + idx;
-              });
-              p1 = {
-                id: 'page-1',
-                name: 'Página-1',
-                treeData: createDefaultTree('Página-1'),
-                vp: { x: 40, y: 40, scale: 1 },
-                selectedNodeId: null,
-                history: [],
-                historyIdx: -1
-              };
-              pages.unshift(p1);
-            }
+          restoredP1 = true;
+          if (pages[0] && (!pages[0].name || (pages[0].name === 'Página-2' && pages.length === 1))) {
+            pages[0].name = 'Página-1';
+            pages[0].id = 'page-1';
+            p1 = pages[0];
           } else {
+            pages.forEach((p, idx) => {
+              if (p.id === 'page-1') p.id = 'page-prev-' + idx;
+            });
             p1 = {
               id: 'page-1',
               name: 'Página-1',
-              treeData: createDefaultTree('Página-1'),
+              treeData: createLaunchTree(),
+              optimizeMode: 'max',
+              utilityMode: 'none',
               vp: { x: 40, y: 40, scale: 1 },
               selectedNodeId: null,
               history: [],
               historyIdx: -1
             };
-            pages.forEach((p, idx) => {
-              if (p.id === 'page-1') p.id = 'page-prev-' + idx;
-            });
             pages.unshift(p1);
           }
         }
@@ -106,6 +144,20 @@
           pages.unshift(foundP1);
         }
 
+        // Si Página-1 no tiene árbol cargado o tiene un dummy vacío, asignarle el ejemplo canónico de lanzamiento
+        if (!pages[0].treeData || (pages[0].treeData.label === 'Decisión Principal' && (!pages[0].treeData.children || pages[0].treeData.children.length <= 2))) {
+          pages[0].treeData = createLaunchTree();
+        }
+
+        // Asegurar que todas las páginas tengan optimizeMode y utilityMode definidos
+        pages.forEach(p => {
+          if (!p.optimizeMode) p.optimizeMode = 'max';
+          if (!p.utilityMode) p.utilityMode = 'none';
+        });
+
+        // Al abrir index.html, siempre activar Página-1
+        activePageId = pages[0].id;
+
         // 3. Garantizar que todos los IDs sean únicos
         const seenIds = new Set();
         pages.forEach((p, idx) => {
@@ -115,64 +167,58 @@
           seenIds.add(p.id);
         });
 
-        // 4. Asegurar que activePageId apunte a una página existente
-        if (!pages.some(p => p.id === activePageId)) {
-          activePageId = pages[0].id;
-        }
-
-        // 5. Normalizar nextPageIndex al número consecutivo mayor
-        let maxPageNum = 1;
-        pages.forEach(p => {
-          const match = p.name && p.name.match(/^Página-(\d+)$/i);
-          if (match) {
-            const num = parseInt(match[1], 10);
-            if (!isNaN(num) && num > maxPageNum) maxPageNum = num;
-          }
-        });
-        nextPageIndex = Math.max(nextPageIndex || 2, maxPageNum + 1);
-
         return true;
       }
     } catch (e) {
-      console.warn('[DecisionTreeUI.Pages] Error cargando desde localStorage:', e);
+      console.warn('[DecisionTreeUI.Pages] Error cargando desde sessionStorage:', e);
     }
     return false;
   }
 
   /**
-   * Guarda el estado de páginas en localStorage
+   * Guarda el estado de páginas en sessionStorage
    */
   function saveToStorage() {
     try {
-      if (typeof localStorage === 'undefined') return;
+      if (typeof sessionStorage === 'undefined') return;
 
       // Sincronizar estado en caliente de la página activa
       const current = pages.find(p => p.id === activePageId);
-      const liveTree = (typeof window !== 'undefined' && window.tree) ? window.tree : ((typeof global !== 'undefined' && global.tree) ? global.tree : null);
+      const liveTree = (typeof window !== 'undefined' && typeof window.getTree === 'function')
+        ? window.getTree()
+        : ((typeof window !== 'undefined' && window.tree) ? window.tree : null);
       if (current && liveTree) {
         current.treeData = JSON.parse(JSON.stringify(liveTree));
-        const liveVp = (typeof window !== 'undefined' && window.vp) ? window.vp : ((typeof global !== 'undefined' && global.vp) ? global.vp : null);
+        const liveVp = (typeof window !== 'undefined' && window.vp) ? window.vp : null;
         if (liveVp) current.vp = { ...liveVp };
-        const liveSel = (typeof window !== 'undefined' && window.selectedNode) ? window.selectedNode : ((typeof global !== 'undefined' && global.selectedNode) ? global.selectedNode : null);
-        if (liveSel) current.selectedNodeId = liveSel.id;
-        const liveHistory = (typeof window !== 'undefined' && window.history) ? window.history : ((typeof global !== 'undefined' && global.history) ? global.history : null);
-        if (liveHistory) current.history = [...liveHistory];
-        const liveIdx = (typeof window !== 'undefined' && typeof window.historyIdx !== 'undefined') ? window.historyIdx : ((typeof global !== 'undefined' && typeof global.historyIdx !== 'undefined') ? global.historyIdx : -1);
-        if (liveIdx !== -1) current.historyIdx = liveIdx;
+        const liveSel = (typeof window !== 'undefined' && window.selectedNode) ? window.selectedNode : null;
+        current.selectedNodeId = liveSel ? liveSel.id : null;
+        if (typeof window !== 'undefined' && typeof window.getHistory === 'function') {
+          current.history = [...window.getHistory()];
+        }
+        current.historyIdx = (typeof window !== 'undefined' && typeof window.historyIdx !== 'undefined') ? window.historyIdx : -1;
+
+        // Persistir modo de optimización independiente
+        const curOpt = (typeof optimizeMode !== 'undefined') ? optimizeMode : (global.optimizeMode || 'max');
+        current.optimizeMode = curOpt;
+        if (typeof utilityMode !== 'undefined') {
+          current.utilityMode = utilityMode;
+        } else if (typeof global.utilityMode !== 'undefined') {
+          current.utilityMode = global.utilityMode;
+        }
       }
 
       const payload = {
         pages: pages,
-        activePageId: activePageId,
-        nextPageIndex: nextPageIndex
+        activePageId: activePageId
       };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
     } catch (e) {
-      console.warn('[DecisionTreeUI.Pages] Error guardando en localStorage:', e);
+      console.warn('[DecisionTreeUI.Pages] Error guardando en sessionStorage:', e);
     }
   }
 
-  global.DecisionTreeUI.Pages = {
+  const PagesAPI = {
     /**
      * Inicializa la barra inferior de páginas y restaura la sesión
      */
@@ -180,34 +226,66 @@
       const container = document.getElementById('pages-tabs-container');
       if (!container) return;
 
+      // Limpiar datos obsoletos de versiones previas en localStorage para evitar acumulación residual
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('dtp_pages_session_v1');
+          localStorage.removeItem('dtp_pages_session_v2');
+        }
+      } catch (e) {}
+
       const hasSession = loadFromStorage();
 
       if (!hasSession || pages.length === 0) {
         const liveTree = (typeof window !== 'undefined' && window.tree) ? window.tree : ((typeof global !== 'undefined' && global.tree) ? global.tree : null);
         const currentTree = liveTree
           ? JSON.parse(JSON.stringify(liveTree))
-          : createDefaultTree('Página-1');
+          : createLaunchTree();
 
         pages = [{
           id: 'page-1',
           name: 'Página-1',
           treeData: currentTree,
+          optimizeMode: (typeof optimizeMode !== 'undefined') ? optimizeMode : (global.optimizeMode || 'max'),
+          utilityMode: (typeof utilityMode !== 'undefined') ? utilityMode : 'none',
           vp: (typeof global.vp !== 'undefined') ? { ...global.vp } : { x: 40, y: 40, scale: 1 },
           selectedNodeId: (typeof global.selectedNode !== 'undefined' && global.selectedNode) ? global.selectedNode.id : null,
           history: (typeof global.history !== 'undefined') ? [...global.history] : [JSON.stringify(currentTree)],
           historyIdx: (typeof global.historyIdx !== 'undefined') ? global.historyIdx : 0
         }];
         activePageId = 'page-1';
-        nextPageIndex = 2;
         saveToStorage();
       } else {
-        // Restaurar estado activo en memoria global
+        // Al abrir index.html, siempre iniciar activando la Página-1 como página principal
+        activePageId = 'page-1';
         const active = pages.find(p => p.id === activePageId) || pages[0];
         activePageId = active.id;
+
+        // Restaurar optimización independiente
+        const restoredOpt = active.optimizeMode || 'max';
+        if (typeof global.setOptimizeMode === 'function') {
+          global.setOptimizeMode(restoredOpt);
+        } else {
+          if (typeof optimizeMode !== 'undefined') optimizeMode = restoredOpt;
+          if (typeof global.optimizeMode !== 'undefined') global.optimizeMode = restoredOpt;
+          if (global.DecisionTreeUI && global.DecisionTreeUI.Toolbar) {
+            global.DecisionTreeUI.Toolbar.syncOptimizeMode(restoredOpt);
+          }
+          const tbMode = document.getElementById('titlebar-mode');
+          if (tbMode) {
+            tbMode.textContent = restoredOpt === 'max' ? 'MAX' : 'MIN';
+            tbMode.className = `titlebar-badge badge-mode ${restoredOpt}`;
+          }
+        }
+
         if (active.treeData) {
           const restoredTree = JSON.parse(JSON.stringify(active.treeData));
-          if (typeof window !== 'undefined') window.tree = restoredTree;
-          if (typeof globalThis !== 'undefined') globalThis.tree = restoredTree;
+          if (typeof window !== 'undefined' && typeof window.setTree === 'function') {
+            window.setTree(restoredTree);
+          } else {
+            if (typeof window !== 'undefined') window.tree = restoredTree;
+            if (typeof globalThis !== 'undefined') globalThis.tree = restoredTree;
+          }
         }
         if (active.vp && typeof global.vp !== 'undefined') {
           global.vp.x = active.vp.x;
@@ -256,7 +334,7 @@
         tabEl.setAttribute('data-page-id', p.id);
         tabEl.setAttribute('role', 'tab');
         tabEl.setAttribute('aria-selected', isActive ? 'true' : 'false');
-        tabEl.title = p.name + (isActive ? ' (Página activa)' : ' (Clic para cambiar)');
+        tabEl.title = p.name + (isActive ? ' (Página activa — doble clic para renombrar)' : ' (Clic para cambiar — doble clic para renombrar)');
 
         const nameSpan = document.createElement('span');
         nameSpan.className = 'page-tab-name';
@@ -274,14 +352,23 @@
         };
         tabEl.appendChild(arrowBtn);
 
-        // Clic izquierdo: conmutar página
+        // Clic izquierdo: conmutar página y cerrar cualquier menú flotante
         tabEl.onclick = (e) => {
-          if (e.target !== arrowBtn) {
-            this.switchPage(p.id);
+          this.closeContextMenu();
+          this.closeIndexMenu();
+          if (!arrowBtn.contains(e.target)) {
+            PagesAPI.switchPage(p.id);
           }
         };
 
-        // Clic derecho: menú contextual
+        // Doble clic: abrir modal de renombrar directamente
+        tabEl.ondblclick = (e) => {
+          e.stopPropagation();
+          this.closeContextMenu();
+          global.openRenameModal(p.id);
+        };
+
+        // Clic derecho: desplegar menú contextual
         tabEl.oncontextmenu = (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -291,7 +378,7 @@
         container.appendChild(tabEl);
       });
 
-      // Asegurar que la pestaña activa quede visible automáticamente en la barra
+      // Asegurar que la pestaña activa quede visible automáticamente
       const activeEl = container.querySelector('.page-tab.active');
       if (activeEl) {
         try {
@@ -308,21 +395,40 @@
     },
 
     /**
-     * Conmuta hacia otra página guardando el estado actual
+     * Conmuta hacia otra página guardando el estado actual de forma independiente
      */
     switchPage: function(targetPageId) {
       if (!targetPageId || targetPageId === activePageId) return;
 
+      this.closeContextMenu();
+      this.closeIndexMenu();
+
       // 1. Guardar estado de la página saliente
       const current = pages.find(p => p.id === activePageId);
       if (current) {
-        current.treeData = (typeof global.tree !== 'undefined' && global.tree)
-          ? JSON.parse(JSON.stringify(global.tree))
-          : null;
-        current.vp = (typeof global.vp !== 'undefined') ? { ...global.vp } : { x: 40, y: 40, scale: 1 };
-        current.selectedNodeId = (typeof global.selectedNode !== 'undefined' && global.selectedNode) ? global.selectedNode.id : null;
-        current.history = (typeof global.history !== 'undefined') ? [...global.history] : [];
-        current.historyIdx = (typeof global.historyIdx !== 'undefined') ? global.historyIdx : -1;
+        const liveTree = (typeof window !== 'undefined' && typeof window.getTree === 'function')
+          ? window.getTree()
+          : ((typeof window !== 'undefined' && window.tree) ? window.tree : null);
+        if (liveTree) {
+          current.treeData = JSON.parse(JSON.stringify(liveTree));
+        }
+        const liveVp = (typeof window !== 'undefined' && window.vp) ? window.vp : null;
+        if (liveVp) current.vp = { ...liveVp };
+        const liveSel = (typeof window !== 'undefined' && window.selectedNode) ? window.selectedNode : null;
+        current.selectedNodeId = liveSel ? liveSel.id : null;
+        if (typeof window !== 'undefined' && typeof window.getHistory === 'function') {
+          current.history = [...window.getHistory()];
+        }
+        current.historyIdx = (typeof window !== 'undefined' && typeof window.historyIdx !== 'undefined') ? window.historyIdx : -1;
+
+        // Persistir criterio de optimización independiente
+        const curOpt = (typeof optimizeMode !== 'undefined') ? optimizeMode : (global.optimizeMode || 'max');
+        current.optimizeMode = curOpt;
+        if (typeof utilityMode !== 'undefined') {
+          current.utilityMode = utilityMode;
+        } else if (typeof global.utilityMode !== 'undefined') {
+          current.utilityMode = global.utilityMode;
+        }
       }
 
       // 2. Localizar página entrante
@@ -330,60 +436,110 @@
       if (!next) return;
       activePageId = targetPageId;
 
-      // 3. Restaurar árbol en memoria global
-      const targetTree = next.treeData ? JSON.parse(JSON.stringify(next.treeData)) : createDefaultTree(next.name);
-      if (typeof window !== 'undefined') window.tree = targetTree;
-      if (typeof globalThis !== 'undefined') globalThis.tree = targetTree;
-      global.selectedNode = null;
-      if (typeof window !== 'undefined') window.selectedNode = null;
-      if (typeof globalThis !== 'undefined') globalThis.selectedNode = null;
-      if (next.selectedNodeId && typeof global.findNodeById === 'function') {
-        global.selectedNode = global.findNodeById(global.tree, next.selectedNodeId);
-      }
-
-      // 4. Restaurar Viewport
-      if (next.vp && typeof global.vp !== 'undefined') {
-        global.vp.x = next.vp.x;
-        global.vp.y = next.vp.y;
-        global.vp.scale = next.vp.scale;
-        if (typeof global.applyViewport === 'function') global.applyViewport();
-      }
-
-      // 5. Restaurar Historial Undo/Redo
-      if (typeof global.history !== 'undefined' && typeof global.historyIdx !== 'undefined') {
-        global.history.length = 0;
-        if (next.history && next.history.length > 0) {
-          global.history.push(...next.history);
-          global.historyIdx = next.historyIdx;
-        } else {
-          global.history.push(JSON.stringify(global.tree));
-          global.historyIdx = 0;
+      // 3. Restaurar criterio de optimización independiente (MAX / MIN)
+      const nextOpt = next.optimizeMode || 'max';
+      if (typeof global.setOptimizeMode === 'function') {
+        global.setOptimizeMode(nextOpt);
+      } else {
+        if (typeof optimizeMode !== 'undefined') optimizeMode = nextOpt;
+        if (typeof global.optimizeMode !== 'undefined') global.optimizeMode = nextOpt;
+        if (global.DecisionTreeUI && global.DecisionTreeUI.Toolbar) {
+          global.DecisionTreeUI.Toolbar.syncOptimizeMode(nextOpt);
         }
-        if (typeof global.updateUndoRedoBtns === 'function') global.updateUndoRedoBtns();
+        const tbMode = document.getElementById('titlebar-mode');
+        if (tbMode) {
+          tbMode.textContent = nextOpt === 'max' ? 'MAX' : 'MIN';
+          tbMode.className = `titlebar-badge badge-mode ${nextOpt}`;
+        }
+      }
+      if (next.utilityMode) {
+        if (typeof utilityMode !== 'undefined') utilityMode = next.utilityMode;
+        if (typeof global.utilityMode !== 'undefined') global.utilityMode = next.utilityMode;
       }
 
-      // 6. Refrescar interfaz
-      if (typeof global.render === 'function') global.render();
-      if (typeof global.updateStats === 'function') global.updateStats();
-      if (typeof global.refreshSelectedPanel === 'function') global.refreshSelectedPanel();
-      if (typeof global.setStatus === 'function') global.setStatus('Página activa: ' + next.name);
+      // 4. Restaurar árbol en memoria global
+      const targetTree = next.treeData ? JSON.parse(JSON.stringify(next.treeData)) : createDefaultTree(next.name);
+      if (typeof window !== 'undefined' && typeof window.setTree === 'function') {
+        window.setTree(targetTree);
+      } else if (typeof window !== 'undefined') {
+        window.tree = targetTree;
+      }
+
+      // 5. Restaurar selección
+      if (typeof window !== 'undefined') {
+        window.selectedNode = null;
+        if (next.selectedNodeId && typeof findNodeById === 'function') {
+          window.selectedNode = findNodeById(targetTree, next.selectedNodeId);
+        }
+      }
+
+      // 6. Restaurar Viewport independiente
+      if (next.vp && typeof window !== 'undefined' && window.vp) {
+        window.vp.x = next.vp.x;
+        window.vp.y = next.vp.y;
+        window.vp.scale = next.vp.scale;
+      }
+
+      // 7. Restaurar Historial Undo/Redo independiente
+      if (typeof window !== 'undefined' && typeof window.setHistory === 'function') {
+        const hist = (next.history && next.history.length > 0) ? next.history : [JSON.stringify(targetTree)];
+        const idx = (typeof next.historyIdx === 'number' && next.historyIdx >= 0) ? next.historyIdx : (hist.length - 1);
+        window.setHistory(hist, idx);
+      }
+
+      // 8. Refrescar interfaz y encuadrar vista
+      if (typeof window !== 'undefined' && typeof window.render === 'function') {
+        window.render();
+      } else if (typeof render === 'function') {
+        render();
+      }
+
+      if (typeof window !== 'undefined' && typeof window.applyViewport === 'function') {
+        window.applyViewport();
+      } else if (typeof applyViewport === 'function') {
+        applyViewport();
+      }
+
+      // Solo encuadrar automáticamente si el viewport no tenía posición personalizada
+      if (!next.vp || (next.vp.x === 40 && next.vp.y === 40 && next.vp.scale === 1)) {
+        if (typeof window !== 'undefined' && typeof window.fitToScreen === 'function') {
+          window.fitToScreen();
+        } else if (typeof fitToScreen === 'function') {
+          fitToScreen();
+        }
+      }
+
+      if (typeof window !== 'undefined' && typeof window.updateStats === 'function') {
+        window.updateStats();
+      }
+      if (typeof window !== 'undefined' && typeof window.refreshSelectedPanel === 'function') {
+        window.refreshSelectedPanel();
+      }
+      if (typeof setStatus === 'function') {
+        setStatus('Página activa: ' + next.name + ' (' + (nextOpt === 'min' ? 'Minimizar ↓' : 'Maximizar ↑') + ')');
+      }
 
       saveToStorage();
       this.render();
     },
 
     /**
-     * Agrega una nueva página limpia y desplaza la vista para mostrarla
+     * Agrega una nueva página limpia rellenando huecos de numeración
      */
     addNewPage: function(customName) {
+      this.closeContextMenu();
+      this.closeIndexMenu();
+
       const newId = generatePageId();
-      const name = customName || ('Página-' + nextPageIndex++);
+      const name = customName || getNextAvailablePageName();
       const newTree = createDefaultTree(name);
 
       const newPage = {
         id: newId,
         name: name,
         treeData: newTree,
+        optimizeMode: 'max', // Por defecto inicia con criterio MAX independiente
+        utilityMode: 'none',
         vp: { x: 40, y: 40, scale: 1 },
         selectedNodeId: null,
         history: [JSON.stringify(newTree)],
@@ -409,39 +565,51 @@
     },
 
     /**
-     * Renombra la página especificada
+     * Renombra la página especificada.
+     * Si no se provee directName, abre el modal interactivo `#modal-rename-page`.
      */
     renamePage: function(pageId, directName) {
+      this.closeContextMenu();
       const target = pages.find(p => p.id === (pageId || activePageId));
       if (!target) return;
 
-      const newName = (directName !== undefined && directName !== null)
-        ? directName
-        : (typeof window !== 'undefined' && typeof window.prompt === 'function'
-            ? window.prompt('Ingrese el nuevo nombre para la página:', target.name)
-            : (typeof global !== 'undefined' && typeof global.prompt === 'function'
-                ? global.prompt('Ingrese el nuevo nombre para la página:', target.name)
-                : target.name));
-      if (newName && newName.trim()) {
-        target.name = newName.trim();
-        this.render();
-        saveToStorage();
-        if (typeof global.setStatus === 'function') {
-          global.setStatus('✔ Página renombrada a: ' + target.name);
+      if (directName !== undefined && directName !== null) {
+        const clean = directName.trim();
+        if (clean) {
+          target.name = clean;
+          this.render();
+          saveToStorage();
+          if (typeof global.setStatus === 'function') {
+            global.setStatus('✔ Página renombrada a: ' + target.name);
+          }
         }
+        return;
       }
+
+      // Abrir modal interactivo
+      global.openRenameModal(target.id);
     },
 
     /**
      * Duplica la página especificada con todo su árbol y configuración
      */
     duplicatePage: function(pageId) {
+      this.closeContextMenu();
+      this.closeIndexMenu();
+
       const target = pages.find(p => p.id === (pageId || activePageId));
       if (!target) return;
 
       // Sincronizar estado si es la página actual
-      if (target.id === activePageId && global.tree) {
-        target.treeData = JSON.parse(JSON.stringify(global.tree));
+      if (target.id === activePageId) {
+        const liveTree = (typeof window !== 'undefined' && typeof window.getTree === 'function')
+          ? window.getTree()
+          : ((typeof window !== 'undefined' && window.tree) ? window.tree : null);
+        if (liveTree) {
+          target.treeData = JSON.parse(JSON.stringify(liveTree));
+        }
+        const curOpt = (typeof optimizeMode !== 'undefined') ? optimizeMode : (global.optimizeMode || 'max');
+        target.optimizeMode = curOpt;
       }
 
       const dupId = generatePageId();
@@ -452,6 +620,8 @@
         id: dupId,
         name: dupName,
         treeData: clonedTree,
+        optimizeMode: target.optimizeMode || 'max',
+        utilityMode: target.utilityMode || 'none',
         vp: target.vp ? { ...target.vp } : { x: 40, y: 40, scale: 1 },
         selectedNodeId: target.selectedNodeId,
         history: target.history ? [...target.history] : (clonedTree ? [JSON.stringify(clonedTree)] : []),
@@ -476,17 +646,11 @@
     },
 
     /**
-     * Elimina la página especificada protegiendo siempre la primera pestaña (Página-1)
+     * Elimina la página especificada protegiendo siempre la primera pestaña base (Página-1)
      */
     deletePage: function(pageId, skipConfirm) {
-      if (pages.length <= 1) {
-        if (typeof window !== 'undefined' && typeof window.alert === 'function') {
-          alert('No es posible eliminar la única página de trabajo. El proyecto debe contener al menos una página.');
-        } else if (typeof global.setStatus === 'function') {
-          global.setStatus('⚠ Debe haber al menos una página de trabajo activa.');
-        }
-        return false;
-      }
+      this.closeContextMenu();
+      this.closeIndexMenu();
 
       const targetId = pageId || activePageId;
       const idx = pages.findIndex(p => p.id === targetId);
@@ -494,31 +658,42 @@
 
       const target = pages[idx];
 
-      // Protección explícita para la primera pestaña base
-      if (target.id === 'page-1' || target.name === 'Página-1' || idx === 0) {
-        const msg = 'La Página-1 es la hoja principal del proyecto y no se puede eliminar. Puedes renombrarla o limpiar su árbol.';
-        if (typeof window !== 'undefined' && typeof window.alert === 'function') {
-          alert(msg);
+      // 1. Protección de la única página de trabajo
+      if (pages.length <= 1) {
+        if (typeof global.showAlertPageModal === 'function') {
+          global.showAlertPageModal('No es posible eliminar la única página de trabajo. El proyecto debe contener al menos una página.');
         } else if (typeof global.setStatus === 'function') {
-          global.setStatus('⚠ ' + msg);
+          global.setStatus('⚠ Debe haber al menos una página de trabajo activa.');
         }
         return false;
       }
 
-      const confirmFn = (typeof window !== 'undefined' && typeof window.confirm === 'function')
-        ? window.confirm
-        : (typeof global !== 'undefined' && typeof global.confirm === 'function' ? global.confirm : () => true);
+      // 2. Protección estricta de la primera pestaña base (Página-1)
+      if (target.id === 'page-1' || target.name === 'Página-1' || idx === 0) {
+        if (typeof global.showAlertPageModal === 'function') {
+          global.showAlertPageModal('La <strong>Página-1</strong> es la hoja principal del proyecto y no se puede eliminar. Puedes renombrarla o duplicarla.');
+        } else if (typeof global.setStatus === 'function') {
+          global.setStatus('⚠ La Página-1 no se puede eliminar.');
+        }
+        return false;
+      }
 
-      const ok = skipConfirm ? true : confirmFn(`¿Deseas eliminar la "${target.name}"? Los datos no guardados se perderán.`);
-      if (!ok) return false;
+      // 3. Confirmación: Si no viene confirmado, abrir modal interactivo elegante
+      if (!skipConfirm) {
+        if (typeof global.openDeleteModal === 'function') {
+          global.openDeleteModal(target.id);
+        }
+        return false;
+      }
 
+      // 4. Eliminación efectiva
       pages.splice(idx, 1);
 
-      // Si se eliminó la página activa, conmutar a una adyacente
+      // Si se eliminó la página activa, conmutar a la adyacente anterior
       if (targetId === activePageId) {
         const nextIdx = Math.max(0, idx - 1);
         const nextTarget = pages[nextIdx];
-        activePageId = null; // forzar conmutación
+        activePageId = null;
         this.switchPage(nextTarget.id);
       } else {
         this.render();
@@ -527,7 +702,7 @@
       saveToStorage();
 
       if (typeof global.setStatus === 'function') {
-        global.setStatus('✔ Página eliminada');
+        global.setStatus('✔ Página eliminada: ' + target.name);
       }
       return true;
     },
@@ -536,9 +711,28 @@
      * Abre el menú contextual de opciones sobre una pestaña
      */
     openContextMenu: function(e, pageId) {
-      activeContextPageId = pageId;
+      if (e) {
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (typeof e.stopPropagation === 'function') e.stopPropagation();
+      }
+
       const menu = document.getElementById('page-ctx-menu');
       if (!menu) return;
+
+      // Si ya está abierto para esta misma página, actuar como toggle y cerrar
+      if (menu.style.display === 'block' && activeContextPageId === pageId) {
+        this.closeContextMenu();
+        return;
+      }
+
+      this.closeIndexMenu();
+
+      // Cerrar menú de nodo de lienzo si estuviera abierto
+      if (typeof closeContextMenu === 'function') {
+        try { closeContextMenu(); } catch (err) {}
+      }
+
+      activeContextPageId = pageId;
 
       // Ocultar opción de eliminar si es la primera página base
       const deleteItem = menu.querySelector('.page-ctx-item.danger');
@@ -553,7 +747,7 @@
       const menuHeight = menu.offsetHeight || 100;
 
       let left = e.clientX;
-      let top = e.clientY - menuHeight - 6; // Desplegar encima de la barra inferior
+      let top = e.clientY - menuHeight - 6;
 
       if (left + menuWidth > window.innerWidth - 8) {
         left = window.innerWidth - menuWidth - 8;
@@ -575,7 +769,7 @@
     handleRenameActive: function() {
       const id = activeContextPageId || activePageId;
       this.closeContextMenu();
-      this.renamePage(id);
+      global.openRenameModal(id);
     },
 
     handleDuplicateActive: function() {
@@ -587,7 +781,7 @@
     handleDeleteActive: function() {
       const id = activeContextPageId || activePageId;
       this.closeContextMenu();
-      this.deletePage(id);
+      global.openDeleteModal(id);
     },
 
     /**
@@ -595,6 +789,7 @@
      */
     toggleIndexMenu: function(e) {
       if (e) e.stopPropagation();
+      this.closeContextMenu();
       const menu = document.getElementById('pages-index-menu');
       if (!menu) return;
 
@@ -612,7 +807,7 @@
           item.innerHTML = `<span>${p.id === activePageId ? '✔ ' : '&nbsp;&nbsp;'} ${p.name}</span>`;
           item.onclick = () => {
             menu.style.display = 'none';
-            this.switchPage(p.id);
+            PagesAPI.switchPage(p.id);
           };
           listContainer.appendChild(item);
         });
@@ -633,25 +828,111 @@
     },
 
     bindGlobalEvents: function() {
-      document.addEventListener('click', (e) => {
-        // Cerrar menú de pestaña si el clic fue afuera
+      // Manejador global con fase de captura para cerrar menús contextuales de inmediato
+      const handleGlobalDismiss = (e) => {
         const ctxMenu = document.getElementById('page-ctx-menu');
-        if (ctxMenu && ctxMenu.style.display === 'block' && !ctxMenu.contains(e.target)) {
-          this.closeContextMenu();
+        if (ctxMenu && ctxMenu.style.display === 'block') {
+          if (!ctxMenu.contains(e.target)) {
+            PagesAPI.closeContextMenu();
+          }
         }
 
-        // Cerrar menú de índice si el clic fue afuera
         const idxMenu = document.getElementById('pages-index-menu');
         const btnMenu = document.getElementById('btn-pages-menu');
-        if (idxMenu && idxMenu.style.display === 'block' && !idxMenu.contains(e.target) && (!btnMenu || !btnMenu.contains(e.target))) {
-          this.closeIndexMenu();
+        if (idxMenu && idxMenu.style.display === 'block') {
+          if (!idxMenu.contains(e.target) && (!btnMenu || !btnMenu.contains(e.target))) {
+            PagesAPI.closeIndexMenu();
+          }
         }
+      };
+
+      // Cierre automático al salir el cursor del recuadro del menú (mouseleave)
+      const ctxMenu = document.getElementById('page-ctx-menu');
+      if (ctxMenu) {
+        let ctxLeaveTimer = null;
+        ctxMenu.addEventListener('mouseleave', () => {
+          ctxLeaveTimer = setTimeout(() => {
+            PagesAPI.closeContextMenu();
+          }, 180);
+        });
+        ctxMenu.addEventListener('mouseenter', () => {
+          if (ctxLeaveTimer) {
+            clearTimeout(ctxLeaveTimer);
+            ctxLeaveTimer = null;
+          }
+        });
+      }
+
+      const idxMenu = document.getElementById('pages-index-menu');
+      if (idxMenu) {
+        let idxLeaveTimer = null;
+        idxMenu.addEventListener('mouseleave', () => {
+          idxLeaveTimer = setTimeout(() => {
+            PagesAPI.closeIndexMenu();
+          }, 180);
+        });
+        idxMenu.addEventListener('mouseenter', () => {
+          if (idxLeaveTimer) {
+            clearTimeout(idxLeaveTimer);
+            idxLeaveTimer = null;
+          }
+        });
+      }
+
+      // Captura antes de que cualquier otro elemento pueda llamar a stopPropagation()
+      ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach(evt => {
+        window.addEventListener(evt, handleGlobalDismiss, true);
+        document.addEventListener(evt, handleGlobalDismiss, true);
       });
+      window.addEventListener('wheel', () => {
+        PagesAPI.closeContextMenu();
+        PagesAPI.closeIndexMenu();
+      }, { capture: true, passive: true });
+      window.addEventListener('resize', () => {
+        PagesAPI.closeContextMenu();
+        PagesAPI.closeIndexMenu();
+      }, true);
+
+      // Cerrar al hacer clic derecho en otra parte
+      window.addEventListener('contextmenu', (e) => {
+        const tab = e.target && e.target.closest && e.target.closest('.page-tab');
+        if (!tab) {
+          PagesAPI.closeContextMenu();
+        }
+      }, true);
+
+      // Teclado para modal de renombrar
+      const renameInput = document.getElementById('inp-rename-page');
+      if (renameInput) {
+        renameInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            global.submitRenamePage();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            global.closeRenameModal();
+          }
+        });
+      }
+
+      // Tecla Escape global para cerrar cualquier modal o menú abierto
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          PagesAPI.closeContextMenu();
+          PagesAPI.closeIndexMenu();
+          if (typeof global.closeRenameModal === 'function') global.closeRenameModal();
+          if (typeof global.closeDeleteModal === 'function') global.closeDeleteModal();
+          if (typeof global.closeAlertPageModal === 'function') global.closeAlertPageModal();
+          if (typeof global.closeHelpModal === 'function') global.closeHelpModal();
+        }
+      }, true);
 
       // Persistir siempre antes de recargar o cerrar pestaña
-      window.addEventListener('beforeunload', () => {
-        saveToStorage();
-      });
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('beforeunload', () => {
+          saveToStorage();
+        });
+      }
     },
 
     /**
@@ -666,12 +947,114 @@
     }
   };
 
+  global.DecisionTreeUI.Pages = PagesAPI;
+
+  /**
+   * ═══════════════════════════════════════════════════════════════════════════
+   * CONTROLADOR DEL MODAL DE RENOMBRAR PÁGINA (FEAT-09)
+   * ═══════════════════════════════════════════════════════════════════════════
+   */
+  global.openRenameModal = function(pageId) {
+    PagesAPI.closeContextMenu();
+    const target = pages.find(p => p.id === (pageId || activePageId));
+    if (!target) return;
+    renamingPageId = target.id;
+
+    const modal = document.getElementById('modal-rename-page');
+    const input = document.getElementById('inp-rename-page');
+    if (modal && input) {
+      input.value = target.name || '';
+      modal.classList.add('open');
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 50);
+    }
+  };
+
+  global.closeRenameModal = function() {
+    const modal = document.getElementById('modal-rename-page');
+    if (modal) modal.classList.remove('open');
+    renamingPageId = null;
+  };
+
+  global.submitRenamePage = function() {
+    if (!renamingPageId) return;
+    const input = document.getElementById('inp-rename-page');
+    const newName = input ? input.value.trim() : '';
+    if (!newName) {
+      if (typeof global.setStatus === 'function') {
+        global.setStatus('⚠ Ingrese un nombre válido para la página.');
+      }
+      return;
+    }
+
+    PagesAPI.renamePage(renamingPageId, newName);
+    global.closeRenameModal();
+  };
+
+  /**
+   * ═══════════════════════════════════════════════════════════════════════════
+   * CONTROLADOR DEL MODAL DE ELIMINAR PÁGINA (FEAT-09)
+   * ═══════════════════════════════════════════════════════════════════════════
+   */
+  global.openDeleteModal = function(pageId) {
+    PagesAPI.closeContextMenu();
+    const targetId = pageId || activePageId;
+    const target = pages.find(p => p.id === targetId);
+    if (!target) return;
+
+    if (pages.length <= 1) {
+      global.showAlertPageModal('No es posible eliminar la única página de trabajo. El proyecto debe contener al menos una página activa.');
+      return;
+    }
+
+    if (target.id === 'page-1' || target.name === 'Página-1' || pages.indexOf(target) === 0) {
+      global.showAlertPageModal('La <strong>Página-1</strong> es la hoja principal del proyecto y no se puede eliminar. Puedes renombrarla o duplicarla.');
+      return;
+    }
+
+    deletingPageId = target.id;
+    const modal = document.getElementById('modal-delete-page');
+    const nameEl = document.getElementById('delete-page-target-name');
+    if (nameEl) nameEl.textContent = `"${target.name}"`;
+    if (modal) modal.classList.add('open');
+  };
+
+  global.closeDeleteModal = function() {
+    const modal = document.getElementById('modal-delete-page');
+    if (modal) modal.classList.remove('open');
+    deletingPageId = null;
+  };
+
+  global.confirmDeletePage = function() {
+    if (!deletingPageId) return;
+    const idToDelete = deletingPageId;
+    global.closeDeleteModal();
+    PagesAPI.deletePage(idToDelete, true);
+  };
+
+  global.showAlertPageModal = function(msg) {
+    PagesAPI.closeContextMenu();
+    const modal = document.getElementById('modal-alert-page');
+    const msgEl = document.getElementById('alert-page-modal-msg');
+    if (msgEl) msgEl.innerHTML = msg;
+    if (modal) modal.classList.add('open');
+  };
+
+  global.closeAlertPageModal = function() {
+    const modal = document.getElementById('modal-alert-page');
+    if (modal) modal.classList.remove('open');
+  };
+
   /**
    * ═══════════════════════════════════════════════════════════════════════════
    * CONTROLADOR DEL MODAL DE AYUDA / MANUAL INTERACTIVO (FEAT-09)
    * ═══════════════════════════════════════════════════════════════════════════
    */
   global.openHelpModal = function(initialTab) {
+    PagesAPI.closeContextMenu();
+    PagesAPI.closeIndexMenu();
     const modal = document.getElementById('modal-help');
     if (!modal) return;
     modal.classList.add('open');
@@ -700,6 +1083,14 @@
 
   // Exposición en espacio de nombres
   if (typeof window !== 'undefined') {
+    window.openRenameModal = global.openRenameModal;
+    window.closeRenameModal = global.closeRenameModal;
+    window.submitRenamePage = global.submitRenamePage;
+    window.openDeleteModal = global.openDeleteModal;
+    window.closeDeleteModal = global.closeDeleteModal;
+    window.confirmDeletePage = global.confirmDeletePage;
+    window.showAlertPageModal = global.showAlertPageModal;
+    window.closeAlertPageModal = global.closeAlertPageModal;
     window.openHelpModal = global.openHelpModal;
     window.closeHelpModal = global.closeHelpModal;
     window.switchHelpTab = global.switchHelpTab;
