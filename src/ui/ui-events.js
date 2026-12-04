@@ -169,6 +169,10 @@
         case 'export-png':
           if (typeof global.exportPNG === 'function') global.exportPNG();
           break;
+        case 'export-pdf':
+          if (typeof global.openPdfExportModal === 'function') global.openPdfExportModal();
+          else if (typeof global.exportPDF === 'function') global.exportPDF();
+          break;
         case 'export-svg':
           if (typeof global.exportSVG === 'function') global.exportSVG();
           break;

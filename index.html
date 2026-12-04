@@ -623,9 +623,53 @@
   </div>
 </div>
 
+<!-- MODAL EXPORTACIÓN PDF ACADÉMICO (FEAT-06) -->
+<div class="modal-overlay" id="modal-pdf-export">
+  <div class="modal">
+    <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between">
+      <span>Exportar Árbol Resuelto a PDF</span>
+      <button class="sens-close" onclick="closePdfExportModal()">✕</button>
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Nombre de la materia</div>
+      <input class="modal-input" id="pdf-subject" type="text" value="Investigación de Operaciones / Teoría de Decisiones" placeholder="Ej: Investigación de Operaciones II">
+    </div>
+    <div class="modal-field">
+      <div class="modal-label">Estudiante / Autor (opcional)</div>
+      <input class="modal-input" id="pdf-author" type="text" placeholder="Nombre del estudiante o equipo">
+    </div>
+    <div class="modal-row">
+      <div class="modal-field" style="flex:1">
+        <div class="modal-label">Tema del gráfico</div>
+        <select class="modal-select" id="pdf-theme">
+          <option value="light" selected>Claro Académico</option>
+          <option value="dark">Oscuro (Original)</option>
+        </select>
+      </div>
+      <div class="modal-field" style="flex:1">
+        <div class="modal-label">Orientación</div>
+        <select class="modal-select" id="pdf-orientation">
+          <option value="auto" selected>Automática</option>
+          <option value="landscape">Horizontal</option>
+          <option value="portrait">Vertical</option>
+        </select>
+      </div>
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:11px;margin-top:6px">
+      <div><strong>Modelo:</strong> <span id="pdf-model-preview">—</span></div>
+      <div style="margin-top:3px"><strong>Decisión óptima:</strong> <span id="pdf-decision-preview" style="color:var(--gold)">—</span></div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closePdfExportModal()">Cancelar</button>
+      <button class="modal-btn confirm" id="btn-confirm-pdf-export" onclick="confirmPdfExport()">Descargar PDF</button>
+    </div>
+  </div>
+</div>
+
 <!-- MOTOR Y CANVAS EXISTENTES (PRESERVADOS INTACTOS) -->
 <script src="tree_engine.js"></script>
 <script src="canvas_ui.js"></script>
+<script src="src/export/academic-exporter.js"></script>
 
 <!-- CAPA MODULAR DE INTERFAZ DE USUARIO (FEAT-04) -->
 <script src="src/ui/components/buttons.js"></script>

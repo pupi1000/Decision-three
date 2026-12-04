@@ -126,10 +126,11 @@
     // ── 5. PESTAÑA EXPORTAR ──
     'tab-exportar': [
       {
-        title: 'Gráficos de Alta Calidad',
+        title: 'Exportación Académica Limpia',
         items: [
-          { action: 'export-png', label: 'Imagen PNG', icon: 'export-png', title: 'Exportar árbol como imagen PNG rasterizada en alta resolución (2x Retina)' },
-          { action: 'export-svg', label: 'Vectorial SVG', icon: 'export-svg', title: 'Exportar árbol como gráfico vectorial SVG escalable', isPrimary: true }
+          { action: 'export-png', label: 'PNG Limpio', icon: 'export-png', title: 'Exportar árbol resuelto como imagen PNG limpia de alta resolución (sin controles de interfaz)' },
+          { action: 'export-pdf', label: 'Documento PDF', icon: 'export-pdf', title: 'Generar PDF académico con materia, árbol resuelto, ruta óptima y tabla resumen', isPrimary: true },
+          { action: 'export-svg', label: 'Vectorial SVG', icon: 'export-svg', title: 'Exportar árbol como gráfico vectorial SVG escalable' }
         ]
       },
       {

@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:57371/index.html",
+  "tests": [
+    {
+      "name": "Arbol Pequeno ('launch')",
+      "png_file": "EVIDENCIA_02_PNG_Limpio_Arbol_Pequeno.png",
+      "png_dimensions": "1320x664",
+      "pdf_file": "EVIDENCIA_04_PDF_Academico_Arbol_Pequeno.pdf",
+      "pdf_bytes": 85999,
+      "pdf_pages": 1,
+      "optimal_branch": "Lanzar",
+      "optimal_value": "$82.000",
+      "state_preserved": true
+    },
+    {
+      "name": "Arbol Grande (21 nodos, 5 niveles)",
+      "nodes": 18,
+      "depth": 5,
+      "png_file": "EVIDENCIA_05_PNG_Limpio_Arbol_Grande.png",
+      "png_dimensions": "2200x1784",
+      "pdf_file": "EVIDENCIA_06_PDF_Academico_Arbol_Grande.pdf",
+      "pdf_bytes": 351804,
+      "pdf_pages": 2,
+      "optimal_branch": "Planta Automatizada",
+      "optimal_value": "$126.850",
+      "alternatives_count": 3
+    }
+  ],
+  "console_errors": [],
+  "regression": {
+    "okSvg": true,
+    "okSum": true,
+    "okBayes": true,
+    "okVeip": true
+  }
+}

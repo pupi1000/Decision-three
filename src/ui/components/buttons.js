@@ -170,6 +170,13 @@
       <polyline points="21 15 16 10 5 21"></polyline>
     </svg>`,
 
+    'export-pdf': `<svg class="ribbon-icon text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+      <polyline points="14 2 14 8 20 8"></polyline>
+      <path d="M9 15h6"></path>
+      <path d="M9 11h3"></path>
+    </svg>`,
+
     'export-svg': `<svg class="ribbon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
       <polyline points="16 18 22 12 16 6"></polyline>
       <polyline points="8 6 2 12 8 18"></polyline>
