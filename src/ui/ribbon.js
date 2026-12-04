@@ -32,7 +32,16 @@
       tabsBar.className = 'ribbon-tabs';
       tabsBar.setAttribute('role', 'tablist');
 
-      const tabDefs = global.DecisionTreeUI.Tabs.TAB_DEFINITIONS;
+      const tabDefs = (global.DecisionTreeUI && global.DecisionTreeUI.Tabs && global.DecisionTreeUI.Tabs.TAB_DEFINITIONS)
+        ? global.DecisionTreeUI.Tabs.TAB_DEFINITIONS
+        : [
+            { id: 'tab-inicio', label: 'Inicio' },
+            { id: 'tab-modelado', label: 'Modelado' },
+            { id: 'tab-cuantitativo', label: 'Métodos Cuantitativos' },
+            { id: 'tab-vista', label: 'Vista' },
+            { id: 'tab-exportar', label: 'Exportar' }
+          ];
+
       tabDefs.forEach((def, idx) => {
         const tabBtn = document.createElement('button');
         tabBtn.className = 'ribbon-tab' + (idx === 0 ? ' active' : '');
@@ -42,6 +51,22 @@
         tabBtn.textContent = def.label;
         tabsBar.appendChild(tabBtn);
       });
+
+      // Botón de Ayuda / Manual en la esquina derecha del Ribbon (FEAT-09)
+      const helpBtn = document.createElement('button');
+      helpBtn.className = 'ribbon-help-btn';
+      helpBtn.setAttribute('type', 'button');
+      helpBtn.setAttribute('title', 'Manual de Usuario y Guía Metodológica de DecisionTree Pro');
+      helpBtn.innerHTML = '<span class="ribbon-help-icon">?</span><span>Ayuda / Manual</span>';
+      helpBtn.onclick = function(e) {
+        e.preventDefault();
+        if (typeof global.openHelpModal === 'function') {
+          global.openHelpModal();
+        } else if (typeof window !== 'undefined' && typeof window.openHelpModal === 'function') {
+          window.openHelpModal();
+        }
+      };
+      tabsBar.appendChild(helpBtn);
 
       // 2. Construir contenedor de contenido y paneles (Content & Panels)
       const contentContainer = document.createElement('div');
@@ -54,7 +79,9 @@
         panel.setAttribute('role', 'tabpanel');
 
         // Renderizar herramientas del panel mediante Toolbar
-        global.DecisionTreeUI.Toolbar.renderPanel(def.id, panel);
+        if (global.DecisionTreeUI && global.DecisionTreeUI.Toolbar && typeof global.DecisionTreeUI.Toolbar.renderPanel === 'function') {
+          global.DecisionTreeUI.Toolbar.renderPanel(def.id, panel);
+        }
 
         contentContainer.appendChild(panel);
       });
@@ -65,15 +92,19 @@
       container.appendChild(contentContainer);
 
       // 4. Inicializar navegación de pestañas
-      global.DecisionTreeUI.Tabs.init(container, (tabId) => {
-        // Callback opcional al cambiar de pestaña
-      });
+      if (global.DecisionTreeUI && global.DecisionTreeUI.Tabs && typeof global.DecisionTreeUI.Tabs.init === 'function') {
+        global.DecisionTreeUI.Tabs.init(container, (tabId) => {
+          // Callback opcional al cambiar de pestaña
+        });
+      }
 
       // 5. Vincular eventos de herramientas
-      global.DecisionTreeUI.Events.bindAll(container);
+      if (global.DecisionTreeUI && global.DecisionTreeUI.Events && typeof global.DecisionTreeUI.Events.bindAll === 'function') {
+        global.DecisionTreeUI.Events.bindAll(container);
+      }
 
       // 6. Aplicar accesibilidad y tooltips
-      if (global.DecisionTreeUI.Components && global.DecisionTreeUI.Components.Tooltips) {
+      if (global.DecisionTreeUI && global.DecisionTreeUI.Components && global.DecisionTreeUI.Components.Tooltips && typeof global.DecisionTreeUI.Components.Tooltips.init === 'function') {
         global.DecisionTreeUI.Components.Tooltips.init(container);
       }
 
@@ -122,13 +153,17 @@
         global.setStatus(isCollapsed ? 'Barra Ribbon contraída — área de trabajo maximizada' : 'Barra Ribbon expandida');
       }
 
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          if (typeof global.fitToScreen === 'function') {
-            global.fitToScreen();
-          }
-        }, 120);
-      });
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (typeof global.fitToScreen === 'function') {
+              global.fitToScreen();
+            } else if (typeof window !== 'undefined' && typeof window.fitToScreen === 'function') {
+              window.fitToScreen();
+            }
+          }, 120);
+        });
+      }
     },
 
     /**

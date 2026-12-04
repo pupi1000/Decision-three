@@ -375,6 +375,29 @@
   </div>
 </div>
 
+<!-- BARRA INFERIOR MULTI-PÁGINAS (FEAT-09) -->
+<div class="pages-bar" id="pages-bar" role="region" aria-label="Páginas de trabajo">
+  <button class="pages-btn" id="btn-pages-menu" onclick="if(window.DecisionTreeUI && window.DecisionTreeUI.Pages) window.DecisionTreeUI.Pages.toggleIndexMenu(event)" title="Índice de páginas (≡)">≡</button>
+  <button class="pages-btn" id="btn-add-page" onclick="if(window.DecisionTreeUI && window.DecisionTreeUI.Pages) window.DecisionTreeUI.Pages.addNewPage()" title="Nueva página (+)">+</button>
+  <div class="pages-tabs-wrapper" id="pages-tabs-wrapper">
+    <div class="pages-tabs-container" id="pages-tabs-container"></div>
+  </div>
+</div>
+
+<!-- MENÚ CONTEXTUAL DE PESTAÑA DE PÁGINA -->
+<div class="page-ctx-menu" id="page-ctx-menu" style="display:none">
+  <div class="page-ctx-item" onclick="if(window.DecisionTreeUI && window.DecisionTreeUI.Pages) window.DecisionTreeUI.Pages.handleRenameActive()">✏️ &nbsp;Renombrar página</div>
+  <div class="page-ctx-item" onclick="if(window.DecisionTreeUI && window.DecisionTreeUI.Pages) window.DecisionTreeUI.Pages.handleDuplicateActive()">📋 &nbsp;Duplicar página</div>
+  <div class="page-ctx-sep"></div>
+  <div class="page-ctx-item danger" onclick="if(window.DecisionTreeUI && window.DecisionTreeUI.Pages) window.DecisionTreeUI.Pages.handleDeleteActive()">🗑️ &nbsp;Eliminar página</div>
+</div>
+
+<!-- MENÚ ÍNDICE DE PÁGINAS -->
+<div class="pages-index-menu" id="pages-index-menu" style="display:none">
+  <div class="pages-index-header">Páginas del proyecto</div>
+  <div class="pages-index-list" id="pages-index-list"></div>
+</div>
+
 <!-- BOTTOM BAR -->
 <div class="bottom-bar">
   <div class="status-dot"></div>
@@ -623,45 +646,243 @@
   </div>
 </div>
 
-<!-- MODAL EXPORTACIÓN PDF ACADÉMICO (FEAT-06) -->
-<div class="modal-overlay" id="modal-pdf-export">
-  <div class="modal">
+<!-- MODAL DE AYUDA Y MANUAL DE USUARIO (FEAT-09) -->
+<div class="modal-overlay" id="modal-help">
+  <div class="modal modal-wide modal-help-dialog">
     <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between">
-      <span>Exportar Árbol Resuelto a PDF</span>
-      <button class="sens-close" onclick="closePdfExportModal()">✕</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="ribbon-help-icon" style="width:20px;height:20px;font-size:12px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#3BA2A4;color:#0b0f19;font-weight:900">?</span>
+        <span>Manual de Usuario y Guía Metodológica — DecisionTree Pro</span>
+      </div>
+      <button class="sens-close" onclick="closeHelpModal()">✕</button>
+    </div>
+
+    <!-- Pestañas de navegación del manual -->
+    <div class="help-tabs-nav">
+      <button class="help-tab-btn active" data-help-tab="help-tab-arbol" onclick="switchHelpTab('help-tab-arbol')">
+        1. Construcción
+      </button>
+      <button class="help-tab-btn" data-help-tab="help-tab-prob" onclick="switchHelpTab('help-tab-prob')">
+        2. Probabilidades
+      </button>
+      <button class="help-tab-btn" data-help-tab="help-tab-rollback" onclick="switchHelpTab('help-tab-rollback')">
+        3. Rollback
+      </button>
+      <button class="help-tab-btn" data-help-tab="help-tab-bayes" onclick="switchHelpTab('help-tab-bayes')">
+        4. Bayes y VEIP/VEIM
+      </button>
+      <button class="help-tab-btn" data-help-tab="help-tab-atajos" onclick="switchHelpTab('help-tab-atajos')">
+        5. Atajos y Páginas
+      </button>
+    </div>
+
+    <!-- Contenido Pestaña 1: Construcción del Árbol -->
+    <div class="help-tab-content active" id="help-tab-arbol">
+      <h3 class="help-section-title">Tipos de Nodos y Estructura Jerárquica</h3>
+      <div class="help-cards-grid">
+        <div class="help-card node-dec-border">
+          <div class="help-card-header">
+            <span class="help-node-badge dec">◼ Cuadrado</span>
+            <strong>Nodo de Decisión</strong>
+          </div>
+          <p>Representa un punto donde el tomador de decisiones tiene control total y debe elegir una alternativa exclusiva. En optimización de ganancias (MAX), el algoritmo elige la rama con mayor Valor Esperado.</p>
+        </div>
+        <div class="help-card node-cha-border">
+          <div class="help-card-header">
+            <span class="help-node-badge cha">● Círculo</span>
+            <strong>Nodo de Azar / Evento</strong>
+          </div>
+          <p>Representa un suceso incierto de la naturaleza fuera de control del decisor. Cada rama hija debe tener asignada una probabilidad condicional cuya suma obligatoriamente sea Σ = 1.00.</p>
+        </div>
+        <div class="help-card node-ter-border">
+          <div class="help-card-header">
+            <span class="help-node-badge ter">▶ Triángulo</span>
+            <strong>Nodo Terminal (Hoja)</strong>
+          </div>
+          <p>Indica el desenlace final de una trayectoria de decisión. Contiene el pago, beneficio neto o pérdida económica definitiva generada por esa combinación de elecciones y eventos.</p>
+        </div>
+      </div>
+
+      <div class="help-guide-box" style="margin-top:14px">
+        <strong>Acciones Rápidas con Clic Derecho (Menú Contextual):</strong>
+        <ul class="help-list">
+          <li><strong>➕ Agregar rama hijo:</strong> Añade una nueva alternativa o estado dependiente del nodo seleccionado.</li>
+          <li><strong>↪ Insertar nodo en esta rama:</strong> Intercala un nodo entre el padre y el nodo actual preservando el subárbol.</li>
+          <li><strong>📋 Copiar / 📌 Pegar subárbol:</strong> Permite clonar ramificaciones complejas hacia cualquier nodo terminal.</li>
+          <li><strong>Cambiar tipo de nodo:</strong> Convierte al instante un nodo entre Decisión, Azar o Terminal recalculando la geometría.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Contenido Pestaña 2: Reglas de Probabilidad -->
+    <div class="help-tab-content" id="help-tab-prob">
+      <h3 class="help-section-title">Axiomas de Probabilidad y Validación de Kolmogorov</h3>
+      <div class="help-guide-box">
+        <p>Para garantizar consistencia matemática rigurosa según la Investigación Operativa clásica (Hillier & Lieberman / Taha):</p>
+        <ul class="help-list">
+          <li><strong>Rango permitido:</strong> Cada probabilidad Pᵢ debe ser un número real en el intervalo cerrado [0.00, 1.00] (por ejemplo, <code>0.60</code> para 60%).</li>
+          <li><strong>Conservación de la certeza (Σ = 1.00):</strong> En todo nodo de azar, la suma de las probabilidades de todas sus ramas inmediatas debe sumar exactamente <strong>1.00</strong> (con tolerancia de ±0.001).</li>
+        </ul>
+      </div>
+
+      <div class="help-cards-grid" style="margin-top:14px">
+        <div class="help-card" style="border-left: 3px solid var(--accent)">
+          <div class="help-card-header">
+            <span class="help-prob-badge ok">Σ=1.00</span>
+            <strong>Probabilidades Válidas</strong>
+          </div>
+          <p>El badge verde sobre el nodo de azar confirma que la distribución está normalizada y el motor ejecuta la inducción hacia atrás (Rollback) con total validez analítica.</p>
+        </div>
+        <div class="help-card" style="border-left: 3px solid var(--danger)">
+          <div class="help-card-header">
+            <span class="help-prob-badge error">Σ≠1.00</span>
+            <strong>Alerta de Error</strong>
+          </div>
+          <p>Si la suma difiere de 1.00, el badge parpadea en rojo y el motor bloquea el cálculo del Valor Esperado (mostrando <code>VE: —</code>) para evitar decisiones fundamentadas en datos matemáticamente inconsistentes.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenido Pestaña 3: Rollback y Ruta Óptima -->
+    <div class="help-tab-content" id="help-tab-rollback">
+      <h3 class="help-section-title">Algoritmo de Inducción Hacia Atrás (Backward Induction)</h3>
+      <div class="help-guide-box">
+        <p>El árbol se resuelve desde las ramas terminales hacia la raíz aplicando el principio de optimalidad de Bellman:</p>
+        <ol class="help-list" style="padding-left:18px">
+          <li><strong>En Nodos de Azar:</strong> Calcula el Valor Esperado ponderado: VE = Σ P(θⱼ) · Pagoⱼ.</li>
+          <li><strong>En Nodos de Decisión:</strong>
+            <br>• Si el objetivo es <strong>MAX (Maximizar)</strong>: max { VEᵢ }.
+            <br>• Si el objetivo es <strong>MIN (Minimizar)</strong>: min { VEᵢ }.
+          </li>
+          <li><strong>Costos Intermedios:</strong> Cualquier costo asociado a una rama de decisión o azar se deduce directamente del valor esperado acumulado.</li>
+        </ol>
+      </div>
+
+      <div class="help-guide-box" style="margin-top:14px;border-left:3px solid var(--gold)">
+        <strong>Interpretación Visual de las Conexiones:</strong>
+        <p style="margin-top:6px;line-height:1.6">
+          • <strong style="color:var(--gold)">Línea Dorada Gruesa Continua:</strong> Señala la <strong>Estrategia Óptima</strong>. Indica la decisión óptima a ejecutar y los eventos de azar activos que determinan el resultado esperado.
+          <br>
+          • <span style="color:var(--muted)">Líneas Grises o Punteadas:</span> Indican alternativas descartadas (subóptimas) por generar menor rendimiento esperado.
+        </p>
+      </div>
+    </div>
+
+    <!-- Contenido Pestaña 4: Análisis Avanzado (Bayes, VEIP, VEIM) -->
+    <div class="help-tab-content" id="help-tab-bayes">
+      <h3 class="help-section-title">Teoría de la Información (Eppen, Taha, Hillier)</h3>
+      <div class="help-cards-grid">
+        <div class="help-card">
+          <div class="help-card-header">
+            <strong>Calculadora Bayesiana</strong>
+          </div>
+          <p>Permite actualizar distribuciones a priori P(θᵢ) con verosimilitudes experimentales P(zⱼ | θᵢ) para obtener las probabilidades a posteriori P(θᵢ | zⱼ) y las probabilidades marginales P(zⱼ).</p>
+        </div>
+        <div class="help-card">
+          <div class="help-card-header">
+            <strong style="color:var(--gold)">VEIP (Información Perfecta)</strong>
+          </div>
+          <p>Representa el <strong>techo presupuestario máximo absoluto</strong>. Mide cuánto dinero extra se ganaría si un oráculo predijera el futuro con 100% de certeza. Ningún estudio real puede costar más que el VEIP.</p>
+        </div>
+        <div class="help-card">
+          <div class="help-card-header">
+            <strong style="color:#a3e635">VEIM (Información Muestral)</strong>
+          </div>
+          <p>Mide el valor económico bruto que aporta un estudio de mercado o prueba piloto imperfecta. Si el <strong>Valor Neto (VNIM = VEIM − Costo) > 0</strong>, el estudio es económicamente viable y recomendable.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenido Pestaña 5: Atajos y Multi-página -->
+    <div class="help-tab-content" id="help-tab-atajos">
+      <h3 class="help-section-title">Navegación del Lienzo y Múltiples Páginas de Trabajo</h3>
+      <div class="help-cards-grid">
+        <div class="help-card">
+          <div class="help-card-header"><strong>Gestión de Multi-Páginas (Barra Inferior)</strong></div>
+          <p>
+            • <strong>Botón <code>+</code>:</strong> Crea una nueva página con árbol independiente en la misma sesión.
+            <br>• <strong>Botón <code>≡</code>:</strong> Despliega el índice rápido para saltar entre páginas.
+            <br>• <strong>Clic derecho en pestaña o <code>⌄</code>:</strong> Permite renombrar, duplicar o eliminar páginas.
+          </p>
+        </div>
+        <div class="help-card">
+          <div class="help-card-header"><strong>Navegación e Interacción</strong></div>
+          <p>
+            • <strong>Zoom y Pan:</strong> Rueda del ratón para zoom, clic y arrastre sobre el fondo para mover el lienzo.
+            <br>• <strong>Ajuste Rápido:</strong> Botón <code>⊞</code> (Fit to screen) encuadra todo el árbol automáticamente.
+            <br>• <strong>Doble clic en nodo:</strong> Abre de inmediato el editor de propiedades.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:20px;display:flex;justify-content:flex-end">
+      <button class="modal-btn confirm" onclick="closeHelpModal()">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RENOMBRAR PÁGINA (FEAT-09) -->
+<div class="modal-overlay" id="modal-rename-page">
+  <div class="modal" style="max-width:440px;width:92%">
+    <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:14px;color:var(--accent)">✏️</span>
+        <span>Renombrar Página</span>
+      </div>
+      <button class="sens-close" onclick="closeRenameModal()" title="Cerrar modal (Esc)">✕</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:14px;line-height:1.5">
+      Ingresa el nuevo nombre descriptivo para la pestaña de trabajo seleccionada.
     </div>
     <div class="modal-field">
-      <div class="modal-label">Nombre de la materia</div>
-      <input class="modal-input" id="pdf-subject" type="text" value="Investigación de Operaciones / Teoría de Decisiones" placeholder="Ej: Investigación de Operaciones II">
+      <div class="modal-label">Nombre de la página</div>
+      <input class="modal-input" id="inp-rename-page" type="text" maxlength="32" placeholder="Ej. Estrategia A, Planta B..." autocomplete="off">
     </div>
-    <div class="modal-field">
-      <div class="modal-label">Estudiante / Autor (opcional)</div>
-      <input class="modal-input" id="pdf-author" type="text" placeholder="Nombre del estudiante o equipo">
+    <div class="modal-actions" style="margin-top:18px;display:flex;justify-content:flex-end;gap:8px">
+      <button class="modal-btn" onclick="closeRenameModal()">Cancelar</button>
+      <button class="modal-btn primary" id="btn-save-rename-page" onclick="submitRenamePage()">Guardar</button>
     </div>
-    <div class="modal-row">
-      <div class="modal-field" style="flex:1">
-        <div class="modal-label">Tema del gráfico</div>
-        <select class="modal-select" id="pdf-theme">
-          <option value="light" selected>Claro Académico</option>
-          <option value="dark">Oscuro (Original)</option>
-        </select>
+  </div>
+</div>
+
+<!-- MODAL ELIMINAR PÁGINA (FEAT-09) -->
+<div class="modal-overlay" id="modal-delete-page">
+  <div class="modal" style="max-width:440px;width:92%">
+    <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:15px;color:var(--danger)">🗑️</span>
+        <span>Eliminar Página</span>
       </div>
-      <div class="modal-field" style="flex:1">
-        <div class="modal-label">Orientación</div>
-        <select class="modal-select" id="pdf-orientation">
-          <option value="auto" selected>Automática</option>
-          <option value="landscape">Horizontal</option>
-          <option value="portrait">Vertical</option>
-        </select>
+      <button class="sens-close" onclick="closeDeleteModal()" title="Cerrar modal (Esc)">✕</button>
+    </div>
+    <div style="font-size:12px;color:#cbd5e1;margin-bottom:14px;line-height:1.6" id="delete-page-modal-desc">
+      ¿Estás seguro de que deseas eliminar la página <strong id="delete-page-target-name" style="color:var(--gold);font-family:'Syne',sans-serif">"Página-2"</strong>?
+      <br>
+      <span style="font-size:11px;color:var(--danger);margin-top:4px;display:inline-block">Esta acción no se puede deshacer y los datos de esta pestaña se perderán.</span>
+    </div>
+    <div class="modal-actions" style="margin-top:20px;display:flex;justify-content:flex-end;gap:8px">
+      <button class="modal-btn" onclick="closeDeleteModal()">Cancelar</button>
+      <button class="modal-btn danger" id="btn-confirm-delete-page" onclick="confirmDeletePage()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AVISO / ADVERTENCIA PÁGINA PROTEGIDA (FEAT-09) -->
+<div class="modal-overlay" id="modal-alert-page">
+  <div class="modal" style="max-width:440px;width:92%">
+    <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:15px;color:var(--gold)">⚠</span>
+        <span>Página Protegida</span>
       </div>
+      <button class="sens-close" onclick="closeAlertPageModal()" title="Cerrar modal (Esc)">✕</button>
     </div>
-    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:11px;margin-top:6px">
-      <div><strong>Modelo:</strong> <span id="pdf-model-preview">—</span></div>
-      <div style="margin-top:3px"><strong>Decisión óptima:</strong> <span id="pdf-decision-preview" style="color:var(--gold)">—</span></div>
+    <div style="font-size:12px;color:#cbd5e1;margin-bottom:16px;line-height:1.6" id="alert-page-modal-msg">
+      La <strong>Página-1</strong> es la hoja principal del proyecto y no se puede eliminar. Puedes renombrarla o duplicarla.
     </div>
-    <div class="modal-actions">
-      <button class="modal-btn" onclick="closePdfExportModal()">Cancelar</button>
-      <button class="modal-btn confirm" id="btn-confirm-pdf-export" onclick="confirmPdfExport()">Descargar PDF</button>
+    <div class="modal-actions" style="margin-top:16px;display:flex;justify-content:flex-end">
+      <button class="modal-btn confirm" onclick="closeAlertPageModal()">Entendido</button>
     </div>
   </div>
 </div>
@@ -669,12 +890,12 @@
 <!-- MOTOR Y CANVAS EXISTENTES (PRESERVADOS INTACTOS) -->
 <script src="tree_engine.js"></script>
 <script src="canvas_ui.js"></script>
-<script src="src/export/academic-exporter.js"></script>
 
 <!-- CAPA MODULAR DE INTERFAZ DE USUARIO (FEAT-04) -->
 <script src="src/ui/components/buttons.js"></script>
 <script src="src/ui/components/tooltips.js"></script>
 <script src="src/ui/tabs.js"></script>
+<script src="src/ui/pages.js"></script>
 <script src="src/ui/toolbar.js"></script>
 <script src="src/ui/ui-events.js"></script>
 <script src="src/ui/ribbon.js"></script>
